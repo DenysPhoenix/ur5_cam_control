@@ -17,3 +17,7 @@ ros2 run turtlesim turtlesim_node
 # 3. Własne węzły
 ros2 run ur5_cam_control image_to_point_node
 ros2 run ur5_cam_control point_to_cmd_vel_node
+
+
+# Uruchomienie przez plik launch (zalecane)
+ros2 launch ur5_cam_control cam_control.launch.py
