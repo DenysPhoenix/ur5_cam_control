@@ -28,7 +28,8 @@ setup(
     entry_points={
         'console_scripts': [
             'image_to_point_node = ur5_cam_control.image_to_point_node:main',
-            'point_to_cmd_vel_node = ur5_cam_control.point_to_cmd_vel_node:main'
+            'point_to_cmd_vel_node = ur5_cam_control.point_to_cmd_vel_node:main',
+            'point_to_ur5_trajectory_node = ur5_cam_control.point_to_ur5_trajectory_node:main'
         ],
     },
 )
