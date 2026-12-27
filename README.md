@@ -28,7 +28,7 @@ ur5_cam_control/
 
 Zachowaj ten sam `ROS_DOMAIN_ID` oraz `RMW_IMPLEMENTATION` we wszystkich terminalach i w kontenerze.
 
-### Terminal 2 — URSim (najpierw)
+### Terminal 1 — URSim 
 
 Uruchom symulator UR5 i poczekaj, aż kontroler w PolyScope będzie gotowy:
 
@@ -36,7 +36,7 @@ Uruchom symulator UR5 i poczekaj, aż kontroler w PolyScope będzie gotowy:
 ros2 run ur_client_library start_ursim.sh -m ur5
 ```
 
-### Terminal 1 — Sterownik `ur_robot_driver`
+### Terminal 2 — Sterownik `ur_robot_driver`
 
 Po starcie URSim uruchom sterownik z aktywnym kontrolerem `scaled_joint_trajectory_controller`:
 
