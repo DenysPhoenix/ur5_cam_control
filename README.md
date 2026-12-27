@@ -1,63 +1,86 @@
 # ur5_cam_control
 
-Pakiet ROS 2 (Jazzy) do sterowania na podstawie kliknięcia w oknie kamery (`image_to_point_node`). Obsługuje zarówno test w `turtlesim`, jak i sterowanie manipulatorem UR5 w URSim (`point_to_ur5_trajectory_node`).
+    Pakiet ROS 2 Jazzy (Ubuntu 24.04) do sterowania manipulatorem UR5 (oraz testowo `turtlesim` zamiast TurtleBot z powodów technicznych) na podstawie obrazu z kamery USB — z wyborem wejścia przez kliknięcie myszą lub detekcję znaczników ArUco.
 
-## Wymagania wstępne (URSim + ROS 2 Jazzy)
+    ## Struktura repozytorium
 
-- Zainstalowane pakiety `ur-robot-driver` oraz `usb-cam` dla ROS 2 Jazzy:
+    ```text
+    manipulator_ur5/
+    ├── .dockerignore
+    ├── README.md
+    ├── docker/
+    │   ├── Dockerfile
+    │   ├── compose.yaml
+    │   └── entrypoint.sh
+    └── ros2_ws/
+        └── src/
+            └── ur5_cam_control/
+                ├── launch/
+                │   ├── aruco_cam.launch.py
+                │   ├── aruco_ur5_cam_control.launch.py
+                │   ├── turtlesim_cam.launch.py
+                │   └── ur5_cam_control.launch.py
+                └── ur5_cam_control/
+                    └── ...
+    ```
 
-```bash
-sudo apt install ros-jazzy-ur-robot-driver ros-jazzy-usb-cam
-```
+    ## Uruchomienie — UR5 (układ 3 terminali)
 
-- Uruchomiony symulator URSim (Docker) dla modelu **UR5**:
+    Zachowaj ten sam `ROS_DOMAIN_ID` oraz `RMW_IMPLEMENTATION` we wszystkich terminalach i w kontenerze.
 
-```bash
-ros2 run ur_client_library start_ursim.sh -m ur5
-```
+    ### Terminal 2 — URSim (najpierw)
 
-- Panel PolyScope w przeglądarce (np. `http://192.168.56.101:6080/vnc.html` — adres dopasuj do swojej konfiguracji sieciowej).
-- Sterownik robota uruchomiony w osobnym terminalu (podmień `robot_ip` na swój):
+    Uruchom symulator UR5 i poczekaj, aż kontroler w PolyScope będzie gotowy:
 
-```bash
-ros2 launch ur_robot_driver ur_control.launch.py ur_type:=ur5 robot_ip:=192.168.56.101 launch_rviz:=true
-```
+    ```bash
+    ros2 run ur_client_library start_ursim.sh -m ur5
+    ```
 
-## Pliki launch
+    ### Terminal 1 — Sterownik `ur_robot_driver`
 
-W katalogu `launch/` znajdują się dwa pliki startowe:
-- `aruco_ur5_cam_control.launch.py` — uruchamia kamerę (`usb_cam`) oraz detekcję markerów ArUco (`aruco_to_point_node`).
-- `turtlesim_cam_control.launch.py` — uruchamia kamerę (`usb_cam`), konwersję obrazu na punkt (`image_to_point_node`), `turtlesim` oraz węzeł sterujący żółwiem.
-- `ur5_cam_control.launch.py` — uruchamia kamerę, konwersję obrazu na punkt oraz `point_to_ur5_trajectory_node` (publikuje `trajectory_msgs/msg/JointTrajectory` bezpośrednio na `/scaled_joint_trajectory_controller/joint_trajectory`).
+    Po starcie URSim uruchom sterownik z aktywnym kontrolerem `scaled_joint_trajectory_controller`:
 
-## Budowanie
+    ```bash
+    source /opt/ros/jazzy/setup.bash
+    ros2 launch ur_robot_driver ur_control.launch.py \
+      ur_type:=ur5 \
+      robot_ip:=192.168.56.101 \
+      launch_rviz:=true
+    ```
 
-```bash
-source /opt/ros/jazzy/setup.bash
-colcon build --packages-select ur5_cam_control --symlink-install
-source install/setup.bash
-```
+    ### Terminal 3 — Kontener Docker (`ur5_cam_control`)
 
-## Uruchomienie — test z turtlesim
+    1. W PolyScope (URSim) włącz program **External Control**.
+    2. Jeśli węzeł otwiera okno podglądu X11/Qt, zezwól lokalnym kontenerom na dostęp do ekranu:
 
-```bash
-ros2 launch ur5_cam_control turtlesim_cam_control.launch.py
-```
+       ```bash
+       xhost +local:docker
+       ```
 
-## Uruchomienie — UR5 (URSim + ROS 2 Jazzy)
+    3. Uruchom **jeden** z poniższych wariantów wejścia:
 
-1. Uruchom symulator URSim oraz sterownik `ur_control.launch.py` z aktywnym kontrolerem `scaled_joint_trajectory_controller`.
-2. W PolyScope (URSim) włącz program **External Control**
-3. W osobnym terminalu uruchom **jeden** z poniższych wariantów wejścia:
+       - **Opcja A — kliknięcie myszą w oknie kamery (`image_to_point_node`):**
+         ```bash
+         cd ~/projects/ros2/manipulator_ur5
+         docker compose -f docker/compose.yaml run --rm ur5_cam_control \
+           ros2 launch ur5_cam_control ur5_cam_control.launch.py
+         ```
 
-   - **Opcja A — kliknięcie myszą w oknie kamery (`image_to_point_node`):**
-     ```bash
-     ros2 launch ur5_cam_control ur5_cam_control.launch.py
-     ```
+       - **Opcja B — detekcja markera ArUco (`aruco_to_point_node`):**
+         ```bash
+         cd ~/projects/ros2/manipulator_ur5
+         docker compose -f docker/compose.yaml run --rm ur5_cam_control \
+           ros2 launch ur5_cam_control aruco_ur5_cam_control.launch.py
+         ```
 
-   - **Opcja B — detekcja markera ArUco (`aruco_to_point_node`):**
-     ```bash
-     ros2 launch ur5_cam_control aruco_cam.launch.py
-     ```
+    ## Budowanie obrazu Docker
 
-Węzeł `point_to_ur5_trajectory_node` wysyła wiadomości `trajectory_msgs/msg/JointTrajectory` bezpośrednio na temat `/scaled_joint_trajectory_controller/joint_trajectory`.
+    ```bash
+    cd ~/projects/ros2/manipulator_ur5
+    chmod +x docker/entrypoint.sh
+    docker compose -f docker/compose.yaml build
+    ```
+
+    ### Uwaga: DNS w sieci uczelnianej / laboratoryjnej
+
+    Jeśli podczas `docker compose build` pojawia się `Temporary failure resolving` lub `REFUSED` dla `archive.ubuntu.com` / `packages.ros.org`, zweryfikuj DNS w kontenerze (`docker run --rm --dns 1.1.1.1 alpine nslookup archive.ubuntu.com`) albo skonfiguruj działający DNS w `/etc/docker/daemon.json` i zrestartuj usługę `docker`.

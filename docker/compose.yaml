@@ -1,0 +1,18 @@
+services:
+  ur5_cam_control:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: ur5_cam_control:jazzy
+    container_name: ur5_cam_control
+    network_mode: host
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+      - RMW_IMPLEMENTATION=${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw    
+    devices:
+      - "/dev/video0:/dev/video0"
+    command: ["ros2", "launch", "ur5_cam_control", "aruco_cam.launch.py"]
